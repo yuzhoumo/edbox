@@ -300,6 +300,8 @@ def archive_course(course: API_Course, spinner: Halo) -> list[API_Thread_WithCom
 
     assets_dir = f"{dirname}/assets"
     pathlib.Path(assets_dir).mkdir(parents=True, exist_ok=True)
+    pathlib.Path(f"{assets_dir}/files").mkdir(parents=True, exist_ok=True)
+    pathlib.Path(f"{assets_dir}/avatars").mkdir(parents=True, exist_ok=True)
 
     print(f"\n{Color.BLUE}Archiving course: {Color.BOLD}{Color.CYAN}{name}{Color.NC}\n")
 
