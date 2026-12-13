@@ -40,6 +40,7 @@ Python version 3.12 recommended
 
 If EdBox fails due to network errors or is otherwise interrupted while
 archiving, restart the program and it will pick up where it left off.
+If you archived with an older version, delete `assets/avatars/*.jpg` once.
 
 ## Development
 
