@@ -6,6 +6,7 @@ import pathlib
 import os
 import re
 import edapi
+from dotenv import load_dotenv
 from halo import Halo
 from datetime import datetime
 from urllib.parse import unquote, urlparse
@@ -23,8 +24,31 @@ RequestGenerator = Generator[tuple[int, Response], None, None]
 
 
 # Global config
-ED_USER_AVATAR_BASE_URL = "https://static.us.edusercontent.com/avatars"
-ED_CDN_REGEX = r"(?://|https?://)static\.us\.edusercontent\.com/files/[^\\\'\"\s)]*"
+load_dotenv()  # must run before edapi.EdAPI() constructs its session
+
+ED_API_ORIGINS = {
+    # Ed consolidated the us and au sites onto the bare host; only eu has its own.
+    "us": "https://edstem.org",
+    "au": "https://edstem.org",
+    "ca": "https://edstem.org",
+    "uk": "https://edstem.org",
+    "eu": "https://eu.edstem.org",
+}
+ED_REGION = os.environ.get("ED_REGION", "us").strip().lower()
+if ED_REGION not in ED_API_ORIGINS:
+    raise SystemExit(
+        f"Unknown ED_REGION {ED_REGION!r}; expected one of: {', '.join(ED_API_ORIGINS)}"
+    )
+
+ED_API_BASE_URL = f"{ED_API_ORIGINS[ED_REGION]}/api/"
+ED_STATIC_BASE_URL = f"https://static.{ED_REGION}.edusercontent.com"
+ED_USER_AVATAR_BASE_URL = f"{ED_STATIC_BASE_URL}/avatars"
+# Absolute CDN links carry their own region, so match any of them.
+ED_CDN_REGEX = r"(?://|https?://)static\.[a-z]{2}\.edusercontent\.com/files/[^\\\'\"\s)]*"
+
+# edapi hardcodes the us endpoints; point the shared module globals at the region.
+edapi.edapi.API_BASE_URL = ED_API_BASE_URL
+
 OUT_DIR = "out"
 ERRLOG = "errors.log"
 TIMEOUT_SECONDS = 30
