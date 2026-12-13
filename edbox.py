@@ -280,6 +280,14 @@ def archive_user_avatars(base_dir: str, users: list[API_User_Short], spinner: Ha
     for i, res in gen_get_requests(spinner, reqs, log):
         user = users_to_archive[i]
 
+        if not res.ok:
+            timestamp = datetime.now().astimezone().isoformat()
+            log.write(
+                f"{timestamp} Failed ({res.status_code}) to get avatar for"
+                f" {user['name']}: {res.url}\n"
+            )
+            continue
+
         status = f"{cnt}/{total} | {Color.MAGENTA}Archiving user photo{Color.NC}: {user["name"]}"
         spinner.text = f"{old_spinner_text} <<< {status}"
         cnt += 1
