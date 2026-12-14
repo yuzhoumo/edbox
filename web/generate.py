@@ -6,6 +6,7 @@ import shutil
 import sys
 import os
 import re
+import html
 
 from typing import TypedDict
 from edapi.types.api_types.course import API_Course
@@ -69,6 +70,8 @@ def transform_documents_to_html(posts):
         "strike": "del",
     }
 
+    ATTACHMENT_TAG_RE = re.compile(r'<file url="([^"]*)" filename="([^"]*)"/>')
+
     def simple_transform(text, old_tag, new_tag):
         open_re = re.compile(rf'<{old_tag}([^>]*)>')
         close_re = re.compile(rf'</{old_tag}>')
@@ -110,6 +113,10 @@ def transform_documents_to_html(posts):
         content = post["content"]
         for k, v in SIMPLE_TRANSFORMATIONS.items():
             content = ContentString(simple_transform(content, k, v))
+        content = ContentString(ATTACHMENT_TAG_RE.sub(
+            lambda m: f'<span>Attachment: </span><a href="{html.escape(m.group(1))}">{html.escape(html.unescape(m.group(2)))}</a>',
+            content,
+        ))
         posts[i]["content"] = content
 
         if "answers" in post:
