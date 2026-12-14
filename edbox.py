@@ -6,6 +6,7 @@ import pathlib
 import os
 import re
 import edapi
+from dotenv import load_dotenv
 from halo import Halo
 from datetime import datetime
 from urllib.parse import unquote, urlparse
@@ -23,8 +24,31 @@ RequestGenerator = Generator[tuple[int, Response], None, None]
 
 
 # Global config
-ED_USER_AVATAR_BASE_URL = "https://static.us.edusercontent.com/avatars"
-ED_CDN_REGEX = r"(?://|https?://)static\.us\.edusercontent\.com/files/[^\\\'\"\s)]*"
+load_dotenv()  # must run before edapi.EdAPI() constructs its session
+
+ED_API_ORIGINS = {
+    # Ed consolidated the us and au sites onto the bare host; only eu has its own.
+    "us": "https://edstem.org",
+    "au": "https://edstem.org",
+    "ca": "https://edstem.org",
+    "uk": "https://edstem.org",
+    "eu": "https://eu.edstem.org",
+}
+ED_REGION = os.environ.get("ED_REGION", "us").strip().lower()
+if ED_REGION not in ED_API_ORIGINS:
+    raise SystemExit(
+        f"Unknown ED_REGION {ED_REGION!r}; expected one of: {', '.join(ED_API_ORIGINS)}"
+    )
+
+ED_API_BASE_URL = f"{ED_API_ORIGINS[ED_REGION]}/api/"
+ED_STATIC_BASE_URL = f"https://static.{ED_REGION}.edusercontent.com"
+ED_USER_AVATAR_BASE_URL = f"{ED_STATIC_BASE_URL}/avatars"
+# Absolute CDN links carry their own region, so match any of them.
+ED_CDN_REGEX = r"(?://|https?://)static\.[a-z]{2}\.edusercontent\.com/files/[^\\\'\"\s)]*"
+
+# edapi hardcodes the us endpoints; point the shared module globals at the region.
+edapi.edapi.API_BASE_URL = ED_API_BASE_URL
+
 OUT_DIR = "out"
 ERRLOG = "errors.log"
 TIMEOUT_SECONDS = 30
@@ -256,6 +280,14 @@ def archive_user_avatars(base_dir: str, users: list[API_User_Short], spinner: Ha
     for i, res in gen_get_requests(spinner, reqs, log):
         user = users_to_archive[i]
 
+        if not res.ok:
+            timestamp = datetime.now().astimezone().isoformat()
+            log.write(
+                f"{timestamp} Failed ({res.status_code}) to get avatar for"
+                f" {user['name']}: {res.url}\n"
+            )
+            continue
+
         status = f"{cnt}/{total} | {Color.MAGENTA}Archiving user photo{Color.NC}: {user["name"]}"
         spinner.text = f"{old_spinner_text} <<< {status}"
         cnt += 1
@@ -276,6 +308,8 @@ def archive_course(course: API_Course, spinner: Halo) -> list[API_Thread_WithCom
 
     assets_dir = f"{dirname}/assets"
     pathlib.Path(assets_dir).mkdir(parents=True, exist_ok=True)
+    pathlib.Path(f"{assets_dir}/files").mkdir(parents=True, exist_ok=True)
+    pathlib.Path(f"{assets_dir}/avatars").mkdir(parents=True, exist_ok=True)
 
     print(f"\n{Color.BLUE}Archiving course: {Color.BOLD}{Color.CYAN}{name}{Color.NC}\n")
 

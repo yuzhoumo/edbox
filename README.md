@@ -32,10 +32,15 @@ Python version 3.12 recommended
 
 - Generate an Ed API token [here](https://edstem.org/us/settings/api-tokens).
 - Save `ED_API_TOKEN=YOUR_API_TOKEN_HERE` to a `.env` file (see `.env.template`).
+- Set `ED_REGION` in `.env` to the Ed site you use: `us` (default), `au`,
+  `eu`, `ca`, or `uk`. Only `eu` has its own API host (`eu.edstem.org`); the
+  others share `edstem.org`. Static files and avatars come from
+  `static.<region>.edusercontent.com`.
 - Run `python3 edbox.py` and choose Ed courses to archive.
 
 If EdBox fails due to network errors or is otherwise interrupted while
 archiving, restart the program and it will pick up where it left off.
+If you archived with an older version, delete `assets/avatars/*.jpg` once.
 
 ## Development
 
